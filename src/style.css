@@ -348,3 +348,22 @@ section:nth-child(3) .card { animation-delay: 0.3s; }
   .kanban-board { grid-template-columns: 1fr; }
   .matcher-layout { grid-template-columns: 1fr; }
 }
+
+#project-nav{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:20px}
+#project-nav a{display:flex;align-items:center;min-height:44px;padding:0 16px;border-radius:24px;background:#32335e;color:#f3f4ff;text-decoration:none}
+#project-nav a:focus-visible,button:focus-visible{outline:3px solid #8ddcff}
+.task-actions button,.skill-checkbox{min-width:44px;min-height:44px}
+@media(max-width:820px){
+  #app{padding:16px;box-sizing:border-box}
+  .matcher-layout,.blueprint-grid,.kanban-board,main{grid-template-columns:minmax(0,1fr)!important;gap:14px!important}
+  .matcher-card,.matcher-visual,.card,.kanban-column{padding:16px!important;min-width:0}
+  section,.task-header,.task-card,.card>*{min-width:0;overflow-wrap:anywhere}
+  .task-actions{display:flex;gap:5px}
+  .matcher-visual .score-value{font-size:3.25rem!important}
+  h1{font-size:clamp(1.9rem,9vw,2.5rem)}
+  .skills-form label{display:inline-flex;align-items:center}
+}
+
+#project-progress {margin:0 0 1rem;line-height:1.6}
+#project-progress progress{max-width:50%;accent-color:#14b8a6}
+#project-progress p{margin:.35rem 0 0;overflow-wrap:anywhere}

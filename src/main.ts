@@ -10,9 +10,10 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
   <header>
     <h1>Common Ground</h1>
     <p class="subtitle">Le GitHub des Passions</p>
-    <div style="margin-top: 2rem;">
-      <button style="padding: 12px 24px; background: white; border: none; border-radius: 50px; font-weight: bold; cursor: pointer; color: var(--primary);">Commencer un projet</button>
-    </div>
+    <nav id="project-nav" aria-label="Accès rapide">
+      <a href="#blueprint-section">Projet</a><a href="#kanban-section">Tâches</a>
+      <a href="#matcher-container">Disponibilités</a><a href="#activity-feed">Activité</a>
+    </nav>
   </header>
   
   <main>
@@ -26,6 +27,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
     <section id="kanban-section">
       <div class="card" style="background: transparent; border: none; box-shadow: none; padding: 0;">
         <h2 style="padding-left: 0; border: none;">Micro Kanban</h2>
+        <div id="project-progress" role="status"></div>
         <div id="kanban-board" class="kanban-board">
           <!-- Components will be injected here -->
         </div>
@@ -70,8 +72,39 @@ kanban.addTask({ id: 6, title: 'Créer page Instagram', assignee: 'Elise' }, 'ne
 kanban.addTask({ id: 7, title: 'Budget prévisionnel Q2', assignee: 'Karim' }, 'nextUp');
 kanban.addTask({ id: 8, title: 'Organiser apéro lancement', assignee: undefined }, 'nextUp');
 
+// Record only the column of each known example task, never user HTML.
+const storageKey = 'common-ground:board:v1';
+try {
+  const saved = JSON.parse(localStorage.getItem(storageKey) || '{}');
+  for(const [from,tasks] of Object.entries(kanban.getBoard())){
+    for(const task of [...tasks]){
+      const to = saved[task.id];
+      if(to !== from && ['nextUp','inProgress','done'].includes(to))
+        kanban.moveTask(task, from as 'nextUp'|'inProgress'|'done', to);
+    }
+  }
+} catch { /* Storage is optional in embedded previews. */ }
+
+function reportProgress(){
+  const board=kanban.getBoard();
+  const total=board.done.length+board.nextUp.length+board.inProgress.length;
+  const current=board.inProgress[0] || board.nextUp[0];
+  const progress=document.createElement('progress');
+  progress.max=total || 1;
+  progress.value=board.done.length;
+  progress.setAttribute('aria-label','Tâches terminées');
+  const next=document.createElement('p');
+  next.textContent=current ? 'Prochaine action · '+current.title+' — '+(current.assignee||'À attribuer') : 'Toutes les tâches sont terminées.';
+  document.getElementById('project-progress')!.replaceChildren(progress, ' '+board.done.length+' / '+total+' terminées',next);
+}
+reportProgress();
 const kanbanBoard = new KanbanBoard('kanban-board', kanban, () => {
-  kanbanBoard.render(); // Re-render on update
+  const positions:Record<string,string>={};
+  for(const [column,tasks] of Object.entries(kanban.getBoard()))
+    for(const task of tasks) positions[task.id]=column;
+  try { localStorage.setItem(storageKey, JSON.stringify(positions)); } catch {}
+  reportProgress();
+  kanbanBoard.render();
 });
 kanbanBoard.render();
 
