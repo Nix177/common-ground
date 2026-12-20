@@ -21,7 +21,7 @@ export class KanbanBoard {
             colDiv.className = `kanban-column col-${colId}`;
 
             const title = document.createElement('h3');
-            title.innerHTML = `${colId.replace(/([A-Z])/g, ' $1').trim()} <span style="opacity:0.4; font-size:0.8em; margin-left:8px;">${tasks.length}</span>`;
+            title.innerHTML = `${({nextUp:'À faire',inProgress:'En cours',done:'Terminé'})[colId]} <span style="opacity:0.4; font-size:0.8em; margin-left:8px;">${tasks.length}</span>`;
             colDiv.appendChild(title);
 
             tasks.forEach((task: KanbanTask) => {
@@ -77,10 +77,10 @@ export class KanbanBoard {
     private createMoveButtons(currentCol: KanbanColumn): string {
         let buttons = '';
         if (currentCol === 'inProgress' || currentCol === 'done') {
-            buttons += `<button class="btn-prev" title="Move back">←</button>`;
+            buttons += `<button class="btn-prev" aria-label="Reculer la tâche" title="Colonne précédente">←</button>`;
         }
         if (currentCol === 'nextUp' || currentCol === 'inProgress') {
-            buttons += `<button class="btn-next" title="Advance">→</button>`;
+            buttons += `<button class="btn-next" aria-label="Avancer la tâche" title="Colonne suivante">→</button>`;
         }
         return buttons;
     }
