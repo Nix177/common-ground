@@ -1,4 +1,4 @@
-import { MicroKanban, KanbanColumn, KanbanTask } from '../MicroKanban';
+import { MicroKanban, type KanbanColumn, type KanbanTask } from '../MicroKanban';
 
 export class KanbanBoard {
     constructor(

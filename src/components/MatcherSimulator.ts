@@ -1,92 +1,62 @@
-import { AvailabilityMatcher, User, Task } from '../AvailabilityMatcher';
+import { AvailabilityMatcher, type User, type Task } from '../AvailabilityMatcher';
+
+const missions = [
+  {id:'Bois et palettes', requiredSkills:['Transport','Bricolage'],requiredHours:[0,1]},
+  {id:'Plantation des bacs', requiredSkills:['Jardinage'],requiredHours:[2,3]},
+  {id:'Budget du jardin', requiredSkills:['Gestion','Finance'],requiredHours:[4]}
+];
+const skills = ['Jardinage','Transport','Bricolage','Gestion','Finance'];
+const hours = ['Sam. 8–9 h','Sam. 9–10 h','Sam. 14–15 h','Sam. 15–16 h','Dim. 10–11 h'];
+const storeKey='common-ground.garden.schedule.v1';
 
 export class MatcherSimulator {
-    private matcher = new AvailabilityMatcher();
-    private availableSkills = ['Gestion', 'Jardinage', 'Transport', 'Cuisine', 'Finance'];
+  private containerId:string;
+  constructor(containerId:string){this.containerId=containerId}
 
-    // State
-    private selectedSkills: string[] = ['Jardinage'];
-    private currentTaskReqs: string[] = ['Jardinage', 'Transport'];
-
-    constructor(private containerId: string) { }
-
-    render() {
-        const container = document.getElementById(this.containerId);
-        if (!container) return;
-
-        const volunteer: User = {
-            id: 'sim-user',
-            skills: this.selectedSkills,
-            availability: []
-        };
-
-        const task: Task = {
-            id: 'sim-task',
-            requiredSkills: this.currentTaskReqs,
-            requiredHours: []
-        };
-
-        const score = this.matcher.calculateScore(volunteer, task);
-
-        container.innerHTML = `
-        <div class="matcher-layout" style="display: grid; grid-template-columns: 1fr 300px; gap: 2rem;">
-            
-            <div class="matcher-card" style="background: rgba(255,255,255,0.03); padding: 2rem; border-radius: 12px; border: 1px solid var(--surface-border);">
-                
-                <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 2rem;">
-                    <div style="width: 64px; height: 64px; background: #818cf8; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: bold;">
-                        AL
-                    </div>
-                    <div>
-                        <h3 style="font-size: 1.25rem;">Alexandre L.</h3>
-                        <p style="color: var(--secondary); margin: 0;">Bénévole depuis 2023</p>
-                    </div>
-                </div>
-
-                <h4 style="margin-bottom: 1rem; text-transform: uppercase; font-size: 0.8rem; letter-spacing: 0.1em; color: var(--text-muted);">Compétences</h4>
-                <div class="skills-form" style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
-                    ${this.renderCheckboxes(this.availableSkills, this.selectedSkills)}
-                </div>
-            </div>
-            
-            <div class="matcher-visual" style="text-align: center; background: rgba(0,0,0,0.2); padding: 2rem; border-radius: 12px; display: flex; flex-direction: column; justify-content: center;">
-                <div class="score-display">
-                    <span class="score-label">Compatibilité Mission</span>
-                    <span class="score-value ${this.getScoreClass(score)}" style="font-size: 5rem; display: block; margin: 1rem 0;">${(score * 100).toFixed(0)}%</span>
-                </div>
-                <div class="match-details" style="margin-top: auto; padding-top: 1rem; border-top: 1px solid var(--surface-border);">
-                    <small style="color: var(--text-muted);">Besoin: ${this.currentTaskReqs.join(', ')}</small>
-                </div>
-            </div>
-        </div>
-    `;
-
-        // Re-attach listeners
-        container.querySelectorAll('input[type="checkbox"]').forEach(cb => {
-            cb.addEventListener('change', (e) => {
-                const target = e.target as HTMLInputElement;
-                if (target.checked) {
-                    this.selectedSkills.push(target.value);
-                } else {
-                    this.selectedSkills = this.selectedSkills.filter(s => s !== target.value);
-                }
-                this.render(); // Re-render on change
-            });
-        });
-    }
-
-    private renderCheckboxes(all: string[], selected: string[]): string {
-        return all.map(skill => `
-        <label class="skill-checkbox" style="padding: 8px 16px; background: ${selected.includes(skill) ? 'var(--primary)' : 'rgba(255,255,255,0.1)'}; border-radius: 20px; cursor: pointer; transition: all 0.2s;">
-            <input type="checkbox" value="${skill}" ${selected.includes(skill) ? 'checked' : ''} style="display: none;">
-            ${skill}
-        </label>
-      `).join('');
-    }
-
-    private getScoreClass(score: number): string {
-        if (score >= 0.8) return 'score-high';
-        if (score >= 0.5) return 'score-med';
-        return 'score-low';
-    }
+  render() {
+    const root=document.getElementById(this.containerId);
+    if(!root)return;
+    let initial=['s0','t2'];
+    try {
+      const saved=JSON.parse(localStorage.getItem(storeKey) || 'null');
+      if(Array.isArray(saved))initial=saved;
+    } catch { /* Storage may be disabled. */ }
+    const inputs=(items:string[],prefix:string)=>items.map((name,i)=>{
+      const id=prefix+i;
+      return `<label class="skill-checkbox"><input type="checkbox" value="${id}" ${initial.includes(id)?'checked':''}>${name}</label>`;
+    }).join('');
+    root.innerHTML=`<p>Quand peux-tu aider au jardin collectif ? Coche tes compétences et tes horaires pour comparer trois missions.</p>
+      <div class="matcher-layout">
+        <div><fieldset><legend>Je peux aider en…</legend>${inputs(skills,'s')}</fieldset>
+        <fieldset><legend>Je suis libre</legend>${inputs(hours,'t')}</fieldset></div>
+        <div><div id="mission-results" aria-live="polite" aria-atomic="true"></div>
+        <p class="match-note">60 % pour les compétences requises et 40 % pour les heures couvertes. Les missions avec un créneau commun passent en premier.</p>
+        <p class="match-note" id="match-storage"></p></div>
+      </div>`;
+    const matcher=new AvailabilityMatcher();
+    const renderResults=()=>{
+      const ids=Array.from(root.querySelectorAll<HTMLInputElement>('input:checked'),input=>input.value);
+      const volunteer:User={id:'local',skills:skills.filter((_,i)=>ids.includes('s'+i)),availability:hours.map((_,i)=>i).filter(i=>ids.includes('t'+i))};
+      const scored=missions.map((job:Task)=>{
+        const common=job.requiredHours.filter(i=>volunteer.availability.includes(i));
+        const missing=job.requiredSkills.filter(s=>!volunteer.skills.includes(s));
+        return {job,common,missing,score:Math.round(100*matcher.calculateScore(volunteer,job))};
+      }).sort((a,b)=>Number(!!b.common.length)-Number(!!a.common.length)||b.score-a.score);
+      root.querySelector('#mission-results')!.innerHTML=scored.map(({job,common,missing,score})=>
+        `<article><strong>${job.id} · ${score} %</strong>
+        <p>${common.length ? 'En commun · '+common.map(i=>hours[i]).join(', ') : 'Aucun créneau commun'}</p>
+        ${job.requiredHours.length>common.length?'<p>À couvrir · '+job.requiredHours.filter(i=>!common.includes(i)).map(i=>hours[i]).join(', ')+'</p>':''}
+        <p>${missing.length?'Renfort · '+missing.join(', '):'Toutes les compétences sont couvertes'}</p></article>`
+      ).join('');
+      return ids;
+    };
+    const info=root.querySelector('#match-storage')!;
+    info.textContent='Simulation personnelle. Les choix restent sur cet appareil.';
+    root.addEventListener('change',()=>{
+      const ids=renderResults();
+      try{localStorage.setItem(storeKey,JSON.stringify(ids))}
+      catch{info.textContent='Stockage indisponible. Les choix restent dans cette page.'}
+    });
+    renderResults();
+  }
 }

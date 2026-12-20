@@ -19,14 +19,14 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
   <main>
     <section id="blueprint-section">
       <div class="card">
-        <h2>Project Blueprint</h2>
+        <h2>Le jardin partagé</h2>
         <div id="blueprint-content"></div>
       </div>
     </section>
 
     <section id="kanban-section">
       <div class="card" style="background: transparent; border: none; box-shadow: none; padding: 0;">
-        <h2 style="padding-left: 0; border: none;">Micro Kanban</h2>
+        <h2 style="padding-left: 0; border: none;">Tableau des tâches</h2>
         <div id="project-progress" role="status"></div>
         <div id="kanban-board" class="kanban-board">
           <!-- Components will be injected here -->
@@ -36,7 +36,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
 
     <section id="matcher-section">
       <div class="card">
-        <h2>Availability Matcher</h2>
+        <h2>Trouver ma mission</h2>
         <div id="matcher-container">
           <!-- Components will be injected here -->
         </div>
